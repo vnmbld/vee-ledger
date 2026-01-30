@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vee's Ledger">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Vee's Ledger</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      background: #0a0a0a;
+      color: #f5f5f5;
+      padding: 0 20px 40px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    header { text-align: center; padding: 48px 0 24px; animation: fadeIn 0.5s ease-out; }
+    .logo { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .logo-icon { font-size: 1.8rem; color: #a855f7; }
+    h1 { font-size: 1.8rem; font-weight: 600; color: #f5f5f5; letter-spacing: -0.02em; }
+    .subtitle { color: #525252; margin-top: 4px; font-size: 0.85rem; letter-spacing: 0.02em; }
+    
+    .sync-status { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 0.75rem; color: #525252; }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: #a855f7; }
+    .sync-dot.syncing { background: #a855f7; animation: pulse 1s infinite; }
+    .sync-dot.error { background: #dc2626; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    
+    nav { display: flex; justify-content: center; gap: 4px; padding: 16px 0 32px; }
+    .nav-btn { padding: 10px 20px; border: none; border-radius: 8px; background: transparent; color: #525252; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all 0.2s ease; font-family: inherit; }
+    .nav-btn:hover { color: #a855f7; }
+    .nav-btn.active { background: #a855f7; color: #fff; }
+    
+    main { max-width: 900px; margin: 0 auto; animation: fadeIn 0.4s ease-out; }
+    .hidden { display: none !important; }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat-card { background: #141414; border-radius: 12px; padding: 20px; border: 1px solid #1f1f1f; }
+    .stat-label { color: #525252; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .stat-amount { font-size: 1.5rem; font-weight: 600; }
+    
+    .card { background: #141414; border-radius: 16px; padding: 24px; border: 1px solid #1f1f1f; margin-bottom: 16px; }
+    .card-title { font-size: 0.75rem; font-weight: 500; margin-bottom: 20px; color: #525252; text-transform: uppercase; letter-spacing: 0.05em; }
+    
+    .net-worth-bar { display: flex; border-radius: 6px; overflow: hidden; height: 40px; margin-bottom: 16px; background: #1f1f1f; }
+    .assets-bar { background: linear-gradient(135deg, #a855f7, #7c3aed); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.8rem; font-weight: 500; min-width: 100px; transition: width 0.5s ease; }
+    .liabilities-bar { background: #525252; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.8rem; font-weight: 500; min-width: 100px; transition: width 0.5s ease; }
+    .net-worth-value { text-align: center; font-size: 0.9rem; color: #737373; }
+    
+    .cash-flow-content { display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
+    .cash-flow-item { text-align: center; }
+    .cash-flow-label { color: #525252; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; }
+    .cash-flow-amount { font-size: 1.25rem; font-weight: 600; }
+    .cash-flow-divider { color: #2a2a2a; font-size: 1.2rem; font-weight: 300; }
+    
+    .two-column { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .list-card { background: #141414; border-radius: 16px; padding: 20px; border: 1px solid #1f1f1f; }
+    .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .list-title { font-size: 0.9rem; font-weight: 600; color: #f5f5f5; }
+    .add-btn { padding: 6px 14px; border: none; border-radius: 6px; background: #a855f7; color: #fff; cursor: pointer; font-size: 0.8rem; font-weight: 500; font-family: inherit; transition: opacity 0.2s; }
+    .add-btn:hover { opacity: 0.85; }
+    .empty-text { color: #404040; text-align: center; padding: 32px 0; font-size: 0.85rem; }
+    .items-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #1a1a1a; border-radius: 8px; }
+    .item-info { display: flex; flex-direction: column; gap: 2px; }
+    .item-name { font-weight: 500; font-size: 0.9rem; color: #e5e5e5; }
+    .item-category { color: #525252; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .item-right { display: flex; align-items: center; gap: 10px; }
+    .item-amount { font-weight: 600; font-size: 0.9rem; }
+    .delete-btn { width: 22px; height: 22px; border-radius: 6px; border: none; background: #2a1a1a; color: #dc2626; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+    .delete-btn:hover { background: #3a1a1a; }
+    .list-total { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 14px; font-size: 0.9rem; border-top: 1px solid #1f1f1f; color: #a3a3a3; }
+    
+    .balance-header { text-align: center; margin-bottom: 20px; }
+    .balance-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 4px; color: #f5f5f5; }
+    .balance-date { color: #525252; font-size: 0.8rem; }
+    .net-worth-summary { background: #141414; border-radius: 16px; padding: 20px; margin-top: 16px; border: 1px solid #1f1f1f; }
+    .net-worth-row { display: flex; justify-content: space-between; padding: 10px 0; font-size: 0.9rem; color: #737373; }
+    .net-worth-final { padding-top: 14px; margin-top: 6px; border-top: 1px solid #1f1f1f; font-weight: 600; font-size: 1rem; color: #f5f5f5; }
+    
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(4px); }
+    .modal { background: #141414; border-radius: 16px; padding: 28px; width: 90%; max-width: 360px; animation: fadeIn 0.25s ease-out; border: 1px solid #1f1f1f; }
+    .modal-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; text-align: center; color: #f5f5f5; }
+    .modal input, .modal select { width: 100%; padding: 12px 14px; margin-bottom: 10px; border: 1px solid #2a2a2a; border-radius: 8px; background: #1a1a1a; color: #f5f5f5; font-size: 16px; font-family: inherit; outline: none; transition: border-color 0.2s; }
+    .modal input:focus, .modal select:focus { border-color: #a855f7; }
+    .modal input::placeholder { color: #525252; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .cancel-btn { flex: 1; padding: 12px; border: 1px solid #2a2a2a; border-radius: 8px; background: transparent; color: #737373; cursor: pointer; font-size: 0.9rem; font-family: inherit; transition: background 0.2s; }
+    .cancel-btn:hover { background: #1a1a1a; }
+    .submit-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; background: #a855f7; color: #fff; cursor: pointer; font-size: 0.9rem; font-weight: 600; font-family: inherit; transition: opacity 0.2s; }
+    .submit-btn:hover { opacity: 0.9; }
+    
+    .loading-screen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #0a0a0a; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2000; }
+    .loader { width: 36px; height: 36px; border: 3px solid #1f1f1f; border-top-color: #a855f7; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 16px; }
+    .loading-text { color: #525252; font-size: 0.9rem; }
+    
+    .purple { color: #a855f7; }
+    .green { color: #22c55e; }
+    .red { color: #dc2626; }
+    .gray { color: #737373; }
+
+    @media (max-width: 480px) {
+      header { padding: 32px 0 16px; }
+      h1 { font-size: 1.5rem; }
+      .nav-btn { padding: 8px 14px; font-size: 0.8rem; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .stat-card { padding: 14px; }
+      .stat-amount { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div class="loading-screen" id="loading">
+    <div class="loader"></div>
+    <p class="loading-text">Loading your data...</p>
+  </div>
+
+  <header>
+    <div class="logo">
+      <span class="logo-icon">◈</span>
+      <h1>Vee's Ledger</h1>
+    </div>
+    <p class="subtitle">Personal Finance Tracker</p>
+    <div class="sync-status">
+      <span class="sync-dot" id="sync-dot"></span>
+      <span id="sync-text">Synced</span>
+    </div>
+  </header>
+
+  <nav>
+    <button class="nav-btn active" data-tab="dashboard">Overview</button>
+    <button class="nav-btn" data-tab="cashflow">Cash Flow</button>
+    <button class="nav-btn" data-tab="balance">Balance Sheet</button>
+  </nav>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <p class="stat-label">Total Income</p>
+          <p class="stat-amount green" id="stat-income">₱0.00</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Total Expenses</p>
+          <p class="stat-amount red" id="stat-expenses">₱0.00</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Net Cash Flow</p>
+          <p class="stat-amount" id="stat-cashflow">₱0.00</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Net Worth</p>
+          <p class="stat-amount" id="stat-networth">₱0.00</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Net Worth Summary</h2>
+        <div class="net-worth-bar">
+          <div class="assets-bar" id="assets-bar"><span id="assets-bar-text">Assets: ₱0</span></div>
+          <div class="liabilities-bar" id="liabilities-bar"><span id="liabilities-bar-text">Liabilities: ₱0</span></div>
+        </div>
+        <p class="net-worth-value">Net Worth: <span id="nw-display">₱0.00</span></p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Monthly Cash Flow</h2>
+        <div class="cash-flow-content">
+          <div class="cash-flow-item">
+            <p class="cash-flow-label">Income</p>
+            <p class="cash-flow-amount green" id="cf-income">₱0.00</p>
+          </div>
+          <div class="cash-flow-divider">−</div>
+          <div class="cash-flow-item">
+            <p class="cash-flow-label">Expenses</p>
+            <p class="cash-flow-amount red" id="cf-expenses">₱0.00</p>
+          </div>
+          <div class="cash-flow-divider">=</div>
+          <div class="cash-flow-item">
+            <p class="cash-flow-label">Net Flow</p>
+            <p class="cash-flow-amount" id="cf-net">₱0.00</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cash Flow -->
+    <section id="cashflow" class="hidden">
+      <div class="two-column">
+        <div class="list-card">
+          <div class="list-header">
+            <h3 class="list-title">Income</h3>
+            <button class="add-btn" onclick="openModal('income')">+ Add</button>
+          </div>
+          <div class="items-list" id="income-list"></div>
+          <div class="list-total">
+            <span>Total</span>
+            <span class="purple" id="income-total">₱0.00</span>
+          </div>
+        </div>
+        <div class="list-card">
+          <div class="list-header">
+            <h3 class="list-title">Expenses</h3>
+            <button class="add-btn" onclick="openModal('expenses')">+ Add</button>
+          </div>
+          <div class="items-list" id="expenses-list"></div>
+          <div class="list-total">
+            <span>Total</span>
+            <span class="purple" id="expenses-total">₱0.00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Balance Sheet -->
+    <section id="balance" class="hidden">
+      <div class="balance-header">
+        <h2 class="balance-title">Balance Sheet</h2>
+        <p class="balance-date" id="balance-date"></p>
+      </div>
+      <div class="two-column">
+        <div class="list-card">
+          <div class="list-header">
+            <h3 class="list-title">Assets</h3>
+            <button class="add-btn" onclick="openModal('assets')">+ Add</button>
+          </div>
+          <div class="items-list" id="assets-list"></div>
+          <div class="list-total">
+            <span>Total</span>
+            <span class="purple" id="assets-total">₱0.00</span>
+          </div>
+        </div>
+        <div class="list-card">
+          <div class="list-header">
+            <h3 class="list-title">Liabilities</h3>
+            <button class="add-btn" onclick="openModal('liabilities')">+ Add</button>
+          </div>
+          <div class="items-list" id="liabilities-list"></div>
+          <div class="list-total">
+            <span>Total</span>
+            <span class="purple" id="liabilities-total">₱0.00</span>
+          </div>
+        </div>
+      </div>
+      <div class="net-worth-summary">
+        <div class="net-worth-row">
+          <span>Total Assets</span>
+          <span class="purple" id="bs-assets">₱0.00</span>
+        </div>
+        <div class="net-worth-row">
+          <span>Total Liabilities</span>
+          <span class="gray" id="bs-liabilities">(₱0.00)</span>
+        </div>
+        <div class="net-worth-row net-worth-final">
+          <span>Net Worth</span>
+          <span id="bs-networth" style="font-size: 1.25rem;">₱0.00</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-overlay hidden" id="modal">
+    <div class="modal">
+      <h3 class="modal-title" id="modal-title">Add Item</h3>
+      <input type="text" id="item-name" placeholder="Description">
+      <input type="number" id="item-amount" placeholder="Amount" step="0.01">
+      <select id="item-category"></select>
+      <input type="date" id="item-date">
+      <div class="modal-actions">
+        <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+        <button class="submit-btn" onclick="addItem()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // JSONBin Configuration
+    const API_KEY = '$2a$10$E7LmFJihXB6CC7VpNfqZRuJZ9f3kC7QM2LDX20Xo4Z0UvfF1TJ/xO';
+    const BIN_ID = '697bfdf1d0ea881f40917d67';
+    const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+    let data = { income: [], expenses: [], assets: [], liabilities: [] };
+    let currentType = '';
+
+    const categories = {
+      income: ['Salary', 'Freelance', 'Investments', 'Rental', 'Business', 'Other'],
+      expenses: ['Housing', 'Transportation', 'Food', 'Utilities', 'Healthcare', 'Entertainment', 'Shopping', 'Education', 'Other'],
+      assets: ['Cash', 'Savings', 'Investments', 'Real Estate', 'Vehicles', 'Retirement', 'Other'],
+      liabilities: ['Mortgage', 'Car Loan', 'Student Loan', 'Credit Card', 'Personal Loan', 'Other']
+    };
+
+    const colors = { income: '#a855f7', expenses: '#a855f7', assets: '#a855f7', liabilities: '#a855f7' };
+
+    // Sync status UI
+    function setSyncStatus(status) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-text');
+      dot.className = 'sync-dot';
+      
+      if (status === 'syncing') {
+        dot.classList.add('syncing');
+        text.textContent = 'Syncing...';
+      } else if (status === 'error') {
+        dot.classList.add('error');
+        text.textContent = 'Offline';
+      } else {
+        text.textContent = 'Synced';
+      }
+    }
+
+    // Load data from JSONBin
+    async function loadData() {
+      try {
+        const response = await fetch(`${API_URL}/latest`, {
+          headers: { 'X-Master-Key': API_KEY }
+        });
+        
+        if (response.ok) {
+          const result = await response.json();
+          data = result.record || { income: [], expenses: [], assets: [], liabilities: [] };
+        }
+        setSyncStatus('synced');
+      } catch (error) {
+        console.error('Load error:', error);
+        const saved = localStorage.getItem('vees-ledger-backup');
+        if (saved) data = JSON.parse(saved);
+        setSyncStatus('error');
+      }
+      
+      document.getElementById('loading').classList.add('hidden');
+      updateUI();
+    }
+
+    // Save data to JSONBin
+    async function saveData() {
+      setSyncStatus('syncing');
+      localStorage.setItem('vees-ledger-backup', JSON.stringify(data));
+      
+      try {
+        const response = await fetch(API_URL, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': API_KEY
+          },
+          body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+          setSyncStatus('synced');
+        } else {
+          setSyncStatus('error');
+        }
+      } catch (error) {
+        console.error('Save error:', error);
+        setSyncStatus('error');
+      }
+      
+      updateUI();
+    }
+
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount);
+    }
+
+    function sum(arr) {
+      return arr.reduce((acc, item) => acc + item.amount, 0);
+    }
+
+    function updateUI() {
+      const totalIncome = sum(data.income);
+      const totalExpenses = sum(data.expenses);
+      const totalAssets = sum(data.assets);
+      const totalLiabilities = sum(data.liabilities);
+      const netCashFlow = totalIncome - totalExpenses;
+      const netWorth = totalAssets - totalLiabilities;
+
+      document.getElementById('stat-income').textContent = formatCurrency(totalIncome);
+      document.getElementById('stat-expenses').textContent = formatCurrency(totalExpenses);
+      
+      const cfEl = document.getElementById('stat-cashflow');
+      cfEl.textContent = formatCurrency(netCashFlow);
+      cfEl.className = 'stat-amount ' + (netCashFlow >= 0 ? 'purple' : 'red');
+      
+      const nwEl = document.getElementById('stat-networth');
+      nwEl.textContent = formatCurrency(netWorth);
+      nwEl.className = 'stat-amount ' + (netWorth >= 0 ? 'purple' : 'red');
+
+      const total = totalAssets + totalLiabilities || 1;
+      document.getElementById('assets-bar').style.width = `${Math.max((totalAssets / total) * 100, 20)}%`;
+      document.getElementById('liabilities-bar').style.width = `${Math.max((totalLiabilities / total) * 100, 20)}%`;
+      document.getElementById('assets-bar-text').textContent = `Assets: ${formatCurrency(totalAssets)}`;
+      document.getElementById('liabilities-bar-text').textContent = `Liabilities: ${formatCurrency(totalLiabilities)}`;
+      
+      const nwDisplay = document.getElementById('nw-display');
+      nwDisplay.textContent = formatCurrency(netWorth);
+      nwDisplay.className = netWorth >= 0 ? 'purple' : 'red';
+
+      document.getElementById('cf-income').textContent = formatCurrency(totalIncome);
+      document.getElementById('cf-expenses').textContent = formatCurrency(totalExpenses);
+      const cfNet = document.getElementById('cf-net');
+      cfNet.textContent = formatCurrency(netCashFlow);
+      cfNet.className = 'cash-flow-amount ' + (netCashFlow >= 0 ? 'purple' : 'red');
+
+      ['income', 'expenses', 'assets', 'liabilities'].forEach(type => {
+        const list = document.getElementById(`${type}-list`);
+        const color = colors[type];
+        
+        if (data[type].length === 0) {
+          list.innerHTML = `<p class="empty-text">No ${type} recorded yet</p>`;
+        } else {
+          list.innerHTML = data[type].map(item => `
+            <div class="item">
+              <div class="item-info">
+                <span class="item-name">${item.name}</span>
+                <span class="item-category">${item.category}</span>
+              </div>
+              <div class="item-right">
+                <span class="item-amount" style="color: ${color}">${formatCurrency(item.amount)}</span>
+                <button class="delete-btn" onclick="deleteItem('${type}', ${item.id})">×</button>
+              </div>
+            </div>
+          `).join('');
+        }
+        
+        document.getElementById(`${type}-total`).textContent = formatCurrency(sum(data[type]));
+      });
+
+      document.getElementById('balance-date').textContent = `As of ${new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+      document.getElementById('bs-assets').textContent = formatCurrency(totalAssets);
+      document.getElementById('bs-liabilities').textContent = `(${formatCurrency(totalLiabilities)})`;
+      const bsNw = document.getElementById('bs-networth');
+      bsNw.textContent = formatCurrency(netWorth);
+      bsNw.className = netWorth >= 0 ? 'purple' : 'red';
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+        document.getElementById(btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    function openModal(type) {
+      currentType = type;
+      document.getElementById('modal-title').textContent = `Add ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+      document.getElementById('item-name').value = '';
+      document.getElementById('item-amount').value = '';
+      document.getElementById('item-date').value = new Date().toISOString().split('T')[0];
+      
+      const select = document.getElementById('item-category');
+      select.innerHTML = categories[type].map(cat => `<option value="${cat}">${cat}</option>`).join('');
+      
+      document.getElementById('modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+    }
+
+    function addItem() {
+      const name = document.getElementById('item-name').value.trim();
+      const amount = parseFloat(document.getElementById('item-amount').value);
+      const category = document.getElementById('item-category').value;
+      const date = document.getElementById('item-date').value;
+      
+      if (!name || !amount) return;
+      
+      data[currentType].push({ id: Date.now(), name, amount, category, date });
+      saveData();
+      closeModal();
+    }
+
+    function deleteItem(type, id) {
+      data[type] = data[type].filter(item => item.id !== id);
+      saveData();
+    }
+
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') closeModal();
+    });
+
+    // Initialize
+    loadData();
+  </script>
+</body>
+</html>
